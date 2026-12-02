@@ -6,7 +6,7 @@ metal:{id:"metal",name:"金屬材料",category:"material",maxStack:99,gridSize:1
 bandage:{id:"bandage",name:"繃帶",category:"medical",maxStack:20,gridSize:1,weight:0.1,durability:0,usable:"heal",icon:"🩹"},
 sword:{id:"sword",name:"普通短劍",category:"combat",maxStack:1,gridSize:2,weight:1.5,durability:100,icon:"🗡️"},
 bracelet:{id:"bracelet",name:"萬象手環",category:"special",maxStack:1,gridSize:1,weight:0.2,durability:100,icon:"🔗"},
-core:{id:"core",name:"空間核心",category:"special",maxStack:1,gridSize:2,weight:0.5,durability:0,icon:"💎"},
+core:{id:"core",name:"空間核心",category:"special",maxStack:1,gridSize:1,weight:0.5,durability:0,icon:"💎"},
 charm:{id:"charm",name:"保命護符",category:"special",maxStack:1,gridSize:1,weight:0.1,durability:0,icon:"🧿"},
 bow:{id:"bow",name:"深棕蝴蝶結",category:"quest",maxStack:1,gridSize:1,weight:0.05,durability:0,icon:"🎀"},
 coin:{id:"coin",name:"生存幣",category:"currency",maxStack:999,gridSize:1,weight:0,durability:0,icon:"🪙"},
