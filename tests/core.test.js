@@ -5,6 +5,7 @@ import {getAvailableFloors,findFloor,drawNextFloor} from "../src/data/floors.js"
 import {searchZone} from "../src/systems/exploration.js";
 import {BALANCE} from "../src/data/balance.js";
 import {bonusStopCount,availableStopCount,grantBonusStop,consumeStop} from "../src/systems/stops.js";
+import {canPerformCombatAction,combatFailureMessage} from "../src/systems/combat.js";
 
 function state(){
  return {
@@ -63,5 +64,14 @@ for(const [id,q] of [["water",2],["food",2],["bandage",1],["tool",1],["sword",1]
 assert.equal(usedSlots(s7),10,"all normal and hidden chest rewards fit exactly in ten cells");
 const s8=state();addItem(s8,"charm",1,"測試");s8.player.charmEquipped=true;applyDamage(s8,200);
 assert.equal(s8.player.hp,20,"equipped one-use charm prevents lethal damage");assert.equal(s8.player.dead,false,"charm prevents death");assert.equal(countItem(s8,"charm"),0,"charm is consumed on activation");
+
+const combatPlayer={stamina:100,energy:100};
+assert.equal(canPerformCombatAction(combatPlayer,"skill"),true,"skill requires sufficient energy and stamina");
+assert.equal(canPerformCombatAction({stamina:1,energy:100},"skill"),false,"skill is blocked when stamina is insufficient");
+assert.equal(combatFailureMessage({stamina:1,energy:100},"skill"),"體力不足，無法執行攻擊。");
+assert.equal(canPerformCombatAction({stamina:100,energy:14},"skill"),false,"skill is blocked when special energy is insufficient");
+assert.equal(combatFailureMessage({stamina:100,energy:14},"skill"),"特殊能量不足，無法使用技能。");
+assert.equal(canPerformCombatAction({stamina:1,energy:100},"attack"),false,"normal attack is blocked when stamina is insufficient");
+assert.equal(canPerformCombatAction({stamina:2,energy:0},"guard"),true,"guard uses stamina rather than special energy");
 
 console.log("V0.2.1 core tests passed: time, midnight reset, inventory, floor progression, exploration, carry time, starter chest capacity, and charm activation.");
