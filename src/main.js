@@ -56,7 +56,7 @@ const i=state.bonusStops.findIndex(x=>x.expiresDay>=state.day);if(i>=0){state.bo
 }
 function beginFloor(id){
 if(!consumeStop()){log("今日探索次數不足。");return;}
-const floor=findFloor(id);state.activeFloor=floor.id;state.lastFloorId=floor.id;
+const floor=findFloor(id);state.activeFloor=floor.id;state.lastFloorId=floor.id;state.nextFloorId=null;
 state.exploration={active:true,floorId:floor.id,remainingMinutes:floor.timeLimit,searched:[],timeExpired:false,encounterResolved:false,enemyHp:0};
 screen="explore";log("電梯門開啟，抵達："+floor.name+"。探索限時 "+floor.timeLimit+" 分鐘。");
 }
