@@ -1,41 +1,21 @@
 import {BALANCE} from "../data/balance.js";
 export function advanceTime(state,minutes,activity="normal"){
- const rate=BALANCE.survivalDrainPerHour[activity]||BALANCE.survivalDrainPerHour.normal;
- for(let i=0;i<Math.max(0,Math.floor(minutes))&&!state.player.dead;i++){
-  state.minuteOfDay++;
-  state.player.satiety=Math.max(0,state.player.satiety-rate.satiety/60);
-  state.player.hydration=Math.max(0,state.player.hydration-rate.hydration/60);
-  state.player.energy=Math.min(100,(state.player.energy??100)+0.1);
-  if(activity==="explore"||activity==="combat"||activity==="craft")state.player.fatigue=Math.min(100,(state.player.fatigue||0)+1/15);
-  state.productionMinutes=(state.productionMinutes||0)+1;
-  if(state.player.autoFood&&state.player.satiety<=state.player.supplyThreshold&&consume(state,"food"))state.player.satiety=Math.min(100,state.player.satiety+30);
-  if(state.player.autoWater&&state.player.hydration<=state.player.supplyThreshold&&consume(state,"water"))state.player.hydration=Math.min(100,state.player.hydration+35);
-  if(state.player.satiety<=20)applyDamage(state,state.player.satiety===0?4/60:state.player.satiety<=10?2/60:1/60);
-  if(state.player.hydration<=20)applyDamage(state,state.player.hydration===0?6/60:state.player.hydration<=10?4/60:2/60);
-  if(state.minuteOfDay>=BALANCE.dayMinutes){
-   state.minuteOfDay=0;state.day++;state.baseStopsRemaining=BALANCE.baseDailyStops;
-   state.bonusStops=(state.bonusStops||[]).filter(x=>x.expiresDay>=state.day);state.extraStopsEarnedToday=0;
-   state.log.unshift("新的一天開始：基本探索次數重置為 3 次。");
-  }
-  if(state.exploration?.active){
-   state.exploration.remainingMinutes=Math.max(0,state.exploration.remainingMinutes-1);
-   if(state.exploration.remainingMinutes===0)state.exploration.timeExpired=true;
-  }
- }
- state.log=state.log.slice(0,30);
+const rate=BALANCE.survivalDrainPerHour[activity]||BALANCE.survivalDrainPerHour.normal;
+for(let i=0;i<Math.max(0,Math.floor(minutes))&&!state.player.dead;i++){
+state.minuteOfDay++;state.player.satiety=Math.max(0,state.player.satiety-rate.satiety/60);state.player.hydration=Math.max(0,state.player.hydration-rate.hydration/60);state.player.energy=Math.min(state.player.maxEnergy||100,(state.player.energy??100)+0.1);
+if(activity==="explore"||activity==="combat"||activity==="craft")state.player.fatigue=Math.min(100,(state.player.fatigue||0)+1/15);
+state.productionMinutes=(state.productionMinutes||0)+1;
+if(state.player.autoFood&&state.player.satiety<=state.player.supplyThreshold&&consume(state,"food"))state.player.satiety=Math.min(100,state.player.satiety+30);
+if(state.player.autoWater&&state.player.hydration<=state.player.supplyThreshold&&consume(state,"water"))state.player.hydration=Math.min(100,state.player.hydration+35);
+if(state.player.satiety<=20)applyDamage(state,state.player.satiety===0?4/60:state.player.satiety<=10?2/60:1/60);
+if(state.player.hydration<=20)applyDamage(state,state.player.hydration===0?6/60:state.player.hydration<=10?4/60:2/60);
+if(state.minuteOfDay>=BALANCE.dayMinutes){state.minuteOfDay=0;state.day++;state.baseStopsRemaining=BALANCE.baseDailyStops;state.bonusStops=(state.bonusStops||[]).filter(x=>x.expiresDay>=state.day);state.extraStopsEarnedToday=0;state.log.unshift("新的一天開始：基本探索次數重置為 10 次。");}
+if(state.exploration?.active){state.exploration.remainingMinutes=Math.max(0,state.exploration.remainingMinutes-1);if(state.exploration.remainingMinutes===0)state.exploration.timeExpired=true;}
+}
+state.log=state.log.slice(0,30);
 }
 export function applyDamage(state,amount){
- if(amount<=0||state.player.dead)return;
- state.player.hp=Math.max(0,state.player.hp-amount);
- if(state.player.hp===0){
-  if(state.player.charmEquipped&&consume(state,"charm")){
-   state.player.charmEquipped=false;state.player.hp=20;
-   state.log.unshift("保命護符自動觸發，符牌碎裂，生命恢復至 20。");
-  }else state.player.dead=true;
- }
+if(amount<=0||state.player.dead)return;const reduction=Math.max(0,Math.floor(((state.player.attributes?.end||10)-10)/3));state.player.hp=Math.max(0,state.player.hp-Math.max(1,amount-reduction));
+if(state.player.hp===0){if(state.player.charmEquipped&&consume(state,"charm")){state.player.charmEquipped=false;state.player.hp=20;state.log.unshift("保命護符自動觸發，符牌碎裂，生命恢復至 20。");}else state.player.dead=true;}
 }
-function consume(state,itemId){
- const stack=state.bag.find(x=>x.itemId===itemId&&x.quantity>0);
- if(!stack)return false;
- stack.quantity--;state.bag=state.bag.filter(x=>x.quantity>0);return true;
-}
+function consume(state,itemId){const stack=state.bag.find(x=>x.itemId===itemId&&x.quantity>0);if(!stack)return false;stack.quantity--;state.bag=state.bag.filter(x=>x.quantity>0);return true;}

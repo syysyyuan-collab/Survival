@@ -2,7 +2,7 @@ import {ITEMS} from "../data/items.js";
 const DB="elevator-survival-v02",STORE="save";
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE);};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 export async function saveGame(state){const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(structuredClone(state),"main");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});db.close();try{localStorage.setItem("elevator-v02-last-backup",JSON.stringify(state));}catch{}return true;}
-function valid(s){return !!(s&&s.schemaVersion===2&&s.player&&Array.isArray(s.bag)&&Array.isArray(s.log)&&Number.isFinite(s.minuteOfDay));}
+function valid(s){return !!(s&&(s.schemaVersion===2||s.schemaVersion===3)&&s.player&&Array.isArray(s.bag)&&Array.isArray(s.log)&&Number.isFinite(s.minuteOfDay));}
 export function validateImport(s){return valid(s);}
 export async function loadGame(){
 try{const db=await openDB();const saved=await new Promise((resolve,reject)=>{const r=db.transaction(STORE,"readonly").objectStore(STORE).get("main");r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});db.close();if(valid(saved))return {state:saved,migrated:false};}catch(e){console.warn("IndexedDB read failed",e);}
