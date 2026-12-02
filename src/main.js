@@ -1,7 +1,7 @@
 import {art} from "./data/art.js";
 import {BALANCE} from "./data/balance.js";
 import {ITEMS} from "./data/items.js";
-import {getAvailableFloors,findFloor} from "./data/floors.js";
+import {getAvailableFloors,findFloor,drawNextFloor} from "./data/floors.js";
 import {random01} from "./core/rng.js";
 import {advanceTime} from "./core/time.js";
 import {performAction} from "./core/actions.js";
@@ -16,7 +16,7 @@ const freshState=()=>({
 schemaVersion:2,gameVersion:"0.2.1",day:1,minuteOfDay:480,baseStopsRemaining:3,bonusStops:[],
 player:{hp:100,stamina:100,mental:100,satiety:100,hydration:100,fatigue:0,energy:100,level:1,xp:0,attributes:{str:10,con:10,agi:10,spi:10,int:10,end:10,luk:10},freePoints:0,autoFood:false,autoWater:false,supplyThreshold:30,pet:false,infiniteBag:false,charmEquipped:false,dead:false},
 bag:[],inventoryCapacity:10,itemCounter:0,chestStage:0,eyeAwakened:false,elevatorArea:4,completedExplorations:0,
-activeFloor:null,exploration:null,storyFlags:{midnightStoreCleared:false,abuContract:false},settings:{difficulty:"normal"},
+activeFloor:null,lastFloorId:null,exploration:null,storyFlags:{midnightStoreCleared:false,abuContract:false},settings:{difficulty:"normal"},
 log:["單曉在冰冷的電梯地板上醒來。"],rngSeed:(Date.now()>>>0)||123456789,productionMinutes:0,actionSeq:0,recentActionIds:[]
 });
 const totalBonus=()=>state.bonusStops.filter(x=>x.expiresDay>=state.day).length;
@@ -56,7 +56,7 @@ const i=state.bonusStops.findIndex(x=>x.expiresDay>=state.day);if(i>=0){state.bo
 }
 function beginFloor(id){
 if(!consumeStop()){log("今日探索次數不足。");return;}
-const floor=findFloor(id);state.activeFloor=floor.id;
+const floor=findFloor(id);state.activeFloor=floor.id;state.lastFloorId=floor.id;
 state.exploration={active:true,floorId:floor.id,remainingMinutes:floor.timeLimit,searched:[],timeExpired:false,encounterResolved:false,enemyHp:0};
 screen="explore";log("電梯門開啟，抵達："+floor.name+"。探索限時 "+floor.timeLimit+" 分鐘。");
 }
@@ -129,6 +129,7 @@ h+='<div class="hero">'+image("elevator")+'</div><section class="panel"><div cla
 h+='<section class="panel"><h2>'+(state.chestStage===0?"新手寶箱":state.chestStage===1?"隱藏夾層":"寶箱已取空")+'</h2>'+image(state.chestStage===1?"hidden":"chest")+'<p>普通物資與隱藏獎勵分兩階段領取。</p><div class="grid">'+button(state.chestStage===0?"領取普通物資":state.chestStage===1?"領取隱藏獎勵":"已領取","openChest","gold wide",state.chestStage>=2)+button("返回電梯","base")+'</div></section>';
 }else if(screen==="floors"){
 h+='<section class="panel"><h2>可選擇樓層</h2><p class="muted">依主線進度解鎖；特殊劇情樓層將優先觸發。</p>';
+h+='<div class="grid">'+button("系統隨機抽選並前往","drawFloor","gold wide",availableStops()<=0)+'</div>';
 getAvailableFloors(state).forEach(f=>{h+='<div class="floor-card"><div class="row"><b>'+f.id+'｜'+f.name+'</b><span class="pill">難度 '+f.difficulty+'</span></div><small>探索上限 '+f.timeLimit+' 分鐘 · '+(f.story?"劇情樓層":"一般樓層")+'</small><div class="grid">'+button("搭乘前往","floor","gold wide",availableStops()<=0,'data-floor="'+f.id+'"')+'</div></div>';});
 h+='<div class="grid">'+button("返回基地","base")+'</div></section>';
 }else if(screen==="explore"){
@@ -162,6 +163,7 @@ if(a==="home"){state=null;screen="home";render();return;}if(a==="save"){await pe
 if(a==="export"){if(!state)return;const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="elevator-v0.2.1-save.json";link.click();URL.revokeObjectURL(url);return;}
 if(a==="base"){screen="base";render();return;}if(a==="floors"){screen="floors";render();return;}if(a==="bag"){screen="bag";render();return;}if(a==="character"){screen="character";render();return;}if(a==="settings"){screen="settings";render();return;}if(a==="chest"){screen="chest";render();return;}
 if(a==="awaken"){await action("awaken",awaken);return;}if(a==="openChest"){await action("open-chest",openChest);return;}
+if(a==="drawFloor"){await action("draw-floor",()=>{const f=drawNextFloor(state,()=>random01(state));beginFloor(f.id);});return;}
 if(a==="floor"){await action("start-floor",()=>beginFloor(b.dataset.floor));return;}
 if(a==="search"){await action("search-"+b.dataset.zone+"-"+b.dataset.mode,()=>search(b.dataset.zone,b.dataset.mode));return;}
 if(a==="return"){await action("return-elevator",returnToElevator);return;}
