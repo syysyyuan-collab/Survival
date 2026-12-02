@@ -14,7 +14,7 @@ export function advanceTime(state,minutes,activity="normal"){
   if(state.player.hydration<=20)applyDamage(state,state.player.hydration===0?6/60:state.player.hydration<=10?4/60:2/60);
   if(state.minuteOfDay>=BALANCE.dayMinutes){
    state.minuteOfDay=0;state.day++;state.baseStopsRemaining=BALANCE.baseDailyStops;
-   state.bonusStops=(state.bonusStops||[]).filter(x=>x.expiresDay>=state.day);
+   state.bonusStops=(state.bonusStops||[]).filter(x=>x.expiresDay>=state.day);state.extraStopsEarnedToday=0;
    state.log.unshift("新的一天開始：基本探索次數重置為 3 次。");
   }
   if(state.exploration?.active){
