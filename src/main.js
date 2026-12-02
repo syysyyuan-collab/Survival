@@ -8,6 +8,7 @@ import {performAction} from "./core/actions.js";
 import {saveGame,loadGame,validateImport} from "./core/save.js";
 import {addItem,removeItem,countItem,usedSlots} from "./systems/inventory.js";
 import {searchZone} from "./systems/exploration.js";
+import {bonusStopCount,availableStopCount,grantBonusStop,consumeStop as consumeStopState} from "./systems/stops.js";
 
 const app=document.getElementById("app");
 let state=null,screen="home",busy=false;
@@ -16,11 +17,11 @@ const freshState=()=>({
 schemaVersion:2,gameVersion:"0.2.1",day:1,minuteOfDay:480,baseStopsRemaining:3,bonusStops:[],
 player:{hp:100,stamina:100,mental:100,satiety:100,hydration:100,fatigue:0,energy:100,level:1,xp:0,attributes:{str:10,con:10,agi:10,spi:10,int:10,end:10,luk:10},freePoints:0,autoFood:false,autoWater:false,supplyThreshold:30,pet:false,infiniteBag:false,charmEquipped:false,dead:false},
 bag:[],inventoryCapacity:10,itemCounter:0,chestStage:0,eyeAwakened:false,elevatorArea:4,completedExplorations:0,
-activeFloor:null,lastFloorId:null,nextFloorId:null,exploration:null,storyFlags:{midnightStoreCleared:false,abuContract:false},settings:{difficulty:"normal"},
+activeFloor:null,lastFloorId:null,nextFloorId:null,extraStopsEarnedToday:0,exploration:null,storyFlags:{midnightStoreCleared:false,abuContract:false},settings:{difficulty:"normal"},
 log:["單曉在冰冷的電梯地板上醒來。"],rngSeed:(Date.now()>>>0)||123456789,productionMinutes:0,actionSeq:0,recentActionIds:[]
 });
-const totalBonus=()=>state.bonusStops.filter(x=>x.expiresDay>=state.day).length;
-const availableStops=()=>state.baseStopsRemaining+totalBonus();
+const totalBonus=()=>bonusStopCount(state);
+const availableStops=()=>availableStopCount(state);
 const clock=()=>String(Math.floor(state.minuteOfDay/60)).padStart(2,"0")+":"+String(state.minuteOfDay%60).padStart(2,"0");
 const log=msg=>{state.log.unshift(msg);state.log=state.log.slice(0,30);};
 const image=key=>art[key]?'<img src="'+art[key]+'" alt="'+esc(key)+'">':'';
@@ -44,16 +45,8 @@ const loaded=await loadGame();if(!loaded.state){alert("目前找不到可讀取�
 state=loaded.state;if(loaded.migrated){await persist();alert("已將 V0.1 舊存檔遷移至 V0.2.1，原始存檔仍保留。");}
 screen=state.player.dead?"dead":state.exploration?.active?(state.exploration.enemyHp>0?"combat":"explore"):"base";render();
 }
-function awardBonusStop(source){
-const today=state.bonusStops.filter(x=>x.day===state.day).length;
-if(today>=BALANCE.extraStops.dailyCap)return false;
-state.bonusStops.push({id:"bonus-"+state.day+"-"+(state.actionSeq+1)+"-"+today,day:state.day,expiresDay:state.day,source});
-log("隨機事件：獲得額外探索次數 +1（"+source+"）。");return true;
-}
-function consumeStop(){
-if(state.baseStopsRemaining>0){state.baseStopsRemaining--;return true;}
-const i=state.bonusStops.findIndex(x=>x.expiresDay>=state.day);if(i>=0){state.bonusStops.splice(i,1);return true;}return false;
-}
+function awardBonusStop(source){if(grantBonusStop(state,source))log("隨機事件：獲得額外探索次數 +1（"+source+"）。");}
+function consumeStop(){return consumeStopState(state);}
 function beginFloor(id){
 if(!consumeStop()){log("今日探索次數不足。");return;}
 const floor=findFloor(id);state.activeFloor=floor.id;state.lastFloorId=floor.id;state.nextFloorId=null;
