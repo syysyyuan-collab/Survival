@@ -4,7 +4,7 @@ export const FLOORS=[
 {id:"daily",name:"日用品區",loot:[["cloth",2,4],["bandage",1,2]]},{id:"staff",name:"員工休息室",hidden:[["bow",1,1]],loot:[["food",1,2],["cloth",1,2]]},
 {id:"warehouse",name:"倉庫",encounter:true,loot:[["metal",1,3],["tool",1,1]]}]},
 {id:"FL002",name:"五金材料倉庫",unlockAt:1,difficulty:"E",timeLimit:60,zones:[{id:"tools",name:"工具貨架",loot:[["tool",1,1],["metal",2,5]]},{id:"metal",name:"金屬材料區",loot:[["metal",3,7]]},{id:"parts",name:"零件庫",loot:[["metal",2,5],["coin",2,5]]}]},
-{id:"FL003",name:"廢棄服飾店",unlockAt:2,difficulty:"E",timeLimit:60,zones:[{id:"clothes",name:"成衣區",loot:[["cloth",3,7]]},{id:"shoes",name:"鞋襪區",loot:[["cloth",2,4]]},{id:"stock",name:"庫存室",loot:[["cloth",4,8],["coin",1,3]]}]},
+{id:"FL003",name:"廢棄服飾店",unlockAt:2,difficulty:"E",timeLimit:60,zones:[{id:"clothes",name:"成衣區",loot:[["cloth",3,7]]},{id:"shoes",name:"鞋襪區",loot:[["cloth",2,4]]},{id:"stock",name:"庫存室",hidden:[["bow",1,1]],loot:[["cloth",4,8],["coin",1,3]]}]},
 {id:"FL004",name:"家具賣場",unlockAt:3,difficulty:"D",timeLimit:60,zones:[{id:"display",name:"展示區",loot:[["cloth",1,3],["metal",1,3]]},{id:"storage",name:"收納區",loot:[["metal",2,4],["tool",1,1]]},{id:"back",name:"後場倉庫",loot:[["metal",2,5],["coin",2,5]]}]},
 {id:"FL005",name:"廢棄醫院",unlockAt:4,difficulty:"D",timeLimit:60,zones:[{id:"clinic",name:"診療室",loot:[["bandage",2,4]]},{id:"pharmacy",name:"藥局",loot:[["bandage",2,5],["water",1,2]]},{id:"ward",name:"病房",loot:[["cloth",1,3],["bandage",1,2]]}]},
 {id:"FL006",name:"廢棄農場",unlockAt:5,difficulty:"C",timeLimit:60,zones:[{id:"field",name:"田地",loot:[["food",2,4],["cloth",1,2]]},{id:"barn",name:"倉棚",loot:[["tool",1,1],["metal",1,3]]},{id:"silo",name:"儲藏間",loot:[["food",2,5],["water",1,2]]}]},
