@@ -1,0 +1,2 @@
+export function random01(state){let x=(state.rngSeed>>>0)||2463534242;x^=x<<13;x^=x>>>17;x^=x<<5;state.rngSeed=x>>>0;return state.rngSeed/4294967296;}
+export function randomInt(state,min,max){return Math.floor(random01(state)*(max-min+1))+min;}
