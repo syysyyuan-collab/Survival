@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {advanceTime} from "../src/core/time.js";
 import {addItem,usedSlots,countItem} from "../src/systems/inventory.js";
-import {getAvailableFloors,findFloor} from "../src/data/floors.js";
+import {getAvailableFloors,findFloor,drawNextFloor} from "../src/data/floors.js";
 import {searchZone} from "../src/systems/exploration.js";
 import {BALANCE} from "../src/data/balance.js";
 
@@ -41,6 +41,8 @@ assert.equal(getAvailableFloors(s4)[0].id,"FL001","story start begins with aband
 s4.completedExplorations=7;
 assert.equal(getAvailableFloors(s4)[0].id,"FL008","fixed midnight store story floor is prioritized at progression gate");
 assert.equal(findFloor("FL001").zones.length,5,"first floor has five search zones");
+const s4b=state();s4b.completedExplorations=1;s4b.lastFloorId="FL001";
+assert.equal(drawNextFloor(s4b,()=>0).id,"FL002","random floor draw avoids immediately repeating the previous floor when alternatives exist");
 
 const s5=state();
 s5.exploration={active:true,floorId:"FL001",remainingMinutes:60,searched:[],timeExpired:false};
@@ -49,6 +51,9 @@ assert.equal(result.ok,true,"search action succeeds with sufficient time");
 assert.equal(s5.exploration.remainingMinutes,55,"search consumes configured five minutes");
 assert.equal(s5.minuteOfDay,485,"search time is reflected in world clock");
 assert.equal(s5.exploration.searched.includes("test-zone"),true,"searched zone is recorded");
+const s6=state();s6.rngSeed=1;s6.exploration={active:true,floorId:"FL001",remainingMinutes:60,searched:[],timeExpired:false};
+searchZone(s6,{id:"carry-test",name:"搬運測試區",loot:[["water",2,2]]},"quick");
+assert.equal(s6.exploration.remainingMinutes,54,"carrying collected loot adds weight-based time cost");
 assert.equal(BALANCE.baseDailyStops,3,"base daily exploration allowance remains three");
 
-console.log("V0.2.1 core tests passed: time, midnight reset, inventory, floor progression, exploration.");
+console.log("V0.2.1 core tests passed: time, midnight reset, inventory, floor progression, exploration, and carry time.");
