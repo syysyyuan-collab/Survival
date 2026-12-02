@@ -1,0 +1,1 @@
+export function performAction(state,name,callback){const id="action-"+(state.actionSeq+1)+"-"+name;if(state.recentActionIds.includes(id))return false;state.actionSeq++;state.recentActionIds.push(id);if(state.recentActionIds.length>40)state.recentActionIds.shift();callback();return true;}
