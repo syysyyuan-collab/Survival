@@ -43,7 +43,7 @@ busy=false;render();
 function startNew(){state=freshState();screen="intro";render();}
 async function continueGame(){
 const loaded=await loadGame();if(!loaded.state){alert("目前找不到可讀取的存檔。");return;}
-state=loaded.state;if(loaded.migrated){await persist();alert("已將 V0.1 舊存檔遷移至 V0.2.1，原始存檔仍保留。");}
+state=loaded.state;if(loaded.restoredFromBackup){await persist();alert("主要存檔無法讀取，已從本機備份恢復。");}else if(loaded.migrated){await persist();alert("已將 V0.1 舊存檔遷移至 V0.2.1，原始存檔仍保留。");}
 screen=state.player.dead?"dead":state.exploration?.active?(state.exploration.enemyHp>0?"combat":"explore"):"base";render();
 }
 function awardBonusStop(source){if(grantBonusStop(state,source))log("隨機事件：獲得額外探索次數 +1（"+source+"）。");}
