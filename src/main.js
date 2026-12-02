@@ -9,6 +9,7 @@ import {saveGame,loadGame,validateImport} from "./core/save.js";
 import {addItem,removeItem,countItem,usedSlots} from "./systems/inventory.js";
 import {searchZone} from "./systems/exploration.js";
 import {bonusStopCount,availableStopCount,grantBonusStop,consumeStop as consumeStopState} from "./systems/stops.js";
+import {canPerformCombatAction,combatFailureMessage} from "./systems/combat.js";
 
 const app=document.getElementById("app");
 let state=null,screen="home",busy=false;
@@ -102,7 +103,7 @@ state.player.pet=true;state.player.infiniteBag=true;state.storyFlags.abuContract
 function fight(kind){
 const e=state.exploration?.enemyHp||0;if(e<=0)return;
 if(kind==="retreat"){advanceTime(state,2,"combat");state.exploration.enemyHp=0;screen="explore";log("成功脫離戰鬥。");return;}
-const cost=kind==="skill"?15:2;if(state.player.stamina<cost){log("體力不足，無法執行攻擊。");return;}
+if(!canPerformCombatAction(state.player,kind)){log(combatFailureMessage(state.player,kind));return;}
 const dmg=kind==="guard"?2:kind==="skill"?18:state.player.pet?9:7;
 if(kind==="skill")state.player.energy=Math.max(0,state.player.energy-15);
 state.player.stamina-=2;state.exploration.enemyHp=Math.max(0,e-dmg);advanceTime(state,1,"combat");
