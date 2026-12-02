@@ -4,10 +4,11 @@ import {addItem,usedSlots,countItem} from "../src/systems/inventory.js";
 import {getAvailableFloors,findFloor,drawNextFloor} from "../src/data/floors.js";
 import {searchZone} from "../src/systems/exploration.js";
 import {BALANCE} from "../src/data/balance.js";
+import {bonusStopCount,availableStopCount,grantBonusStop,consumeStop} from "../src/systems/stops.js";
 
 function state(){
  return {
-  day:1,minuteOfDay:480,baseStopsRemaining:3,bonusStops:[],productionMinutes:0,
+  day:1,minuteOfDay:480,baseStopsRemaining:3,bonusStops:[],extraStopsEarnedToday:0,productionMinutes:0,
   player:{hp:100,stamina:100,mental:100,satiety:100,hydration:100,energy:100,fatigue:0,autoFood:false,autoWater:false,supplyThreshold:30,pet:false,infiniteBag:false,charmEquipped:false,dead:false},
   bag:[],inventoryCapacity:10,itemCounter:0,log:[],rngSeed:123456789,
   completedExplorations:0,storyFlags:{midnightStoreCleared:false},exploration:null
@@ -27,6 +28,7 @@ advanceTime(s2,1,"normal");
 assert.equal(s2.day,2,"midnight advances game day");
 assert.equal(s2.baseStopsRemaining,3,"base stops reset to three");
 assert.equal(s2.bonusStops.length,0,"same-day bonus stops expire at day reset");
+assert.equal(s2.extraStopsEarnedToday,0,"daily bonus-stop earn cap resets at midnight");
 
 const s3=state();s3.inventoryCapacity=2;
 assert.equal(addItem(s3,"sword",1),true,"one two-cell weapon fits a two-cell bag");
@@ -55,6 +57,7 @@ const s6=state();s6.rngSeed=1;s6.exploration={active:true,floorId:"FL001",remain
 searchZone(s6,{id:"carry-test",name:"搬運測試區",loot:[["water",2,2]]},"quick");
 assert.equal(s6.exploration.remainingMinutes,54,"carrying collected loot adds weight-based time cost");
 assert.equal(BALANCE.baseDailyStops,3,"base daily exploration allowance remains three");
+const sStops=state();assert.equal(grantBonusStop(sStops,"test"),true);assert.equal(grantBonusStop(sStops,"test"),true);sStops.baseStopsRemaining=0;assert.equal(consumeStop(sStops),true);assert.equal(bonusStopCount(sStops),1);assert.equal(grantBonusStop(sStops,"test"),false,"daily extra-stop cap counts earned stops even after one is spent");assert.equal(availableStopCount(sStops),1);
 const s7=state();
 for(const [id,q] of [["water",2],["food",2],["bandage",1],["tool",1],["sword",1],["bracelet",1],["core",1],["charm",1]])assert.equal(addItem(s7,id,q,"新手寶箱"),true,"starter chest reward fits in initial bag: "+id);
 assert.equal(usedSlots(s7),10,"all normal and hidden chest rewards fit exactly in ten cells");
