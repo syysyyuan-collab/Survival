@@ -13,3 +13,10 @@ export const FLOORS=[
 ];
 export function getAvailableFloors(state){const p=state.completedExplorations||0;if(p>=7&&!state.storyFlags.midnightStoreCleared)return [FLOORS[7]];const pool=FLOORS.filter(f=>!f.story&&f.unlockAt<=p);return pool.length?pool:[FLOORS[0]];}
 export function findFloor(id){return FLOORS.find(f=>f.id===id)||FLOORS[0];}
+export function drawNextFloor(state,random){
+ const progress=state.completedExplorations||0;
+ if(progress>=7&&!state.storyFlags.midnightStoreCleared)return FLOORS[7];
+ let pool=getAvailableFloors(state).filter(x=>x.id!==state.lastFloorId);
+ if(!pool.length)pool=getAvailableFloors(state);
+ return pool[Math.floor(random()*pool.length)]||FLOORS[0];
+}
