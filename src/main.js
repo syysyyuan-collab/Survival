@@ -3,7 +3,7 @@ import {BALANCE} from "./data/balance.js";
 import {ITEMS} from "./data/items.js";
 import {getAvailableFloors,findFloor,drawNextFloor} from "./data/floors.js";
 import {random01} from "./core/rng.js";
-import {advanceTime} from "./core/time.js";
+import {advanceTime,applyDamage} from "./core/time.js";
 import {performAction} from "./core/actions.js";
 import {saveGame,loadGame,validateImport} from "./core/save.js";
 import {addItem,removeItem,countItem,usedSlots} from "./systems/inventory.js";
@@ -113,7 +113,7 @@ const cost=kind==="skill"?15:2;if(state.player.stamina<cost){log("體力不足�
 const dmg=kind==="guard"?2:kind==="skill"?18:state.player.pet?9:7;
 if(kind==="skill")state.player.energy=Math.max(0,state.player.energy-15);
 state.player.stamina-=2;state.exploration.enemyHp=Math.max(0,e-dmg);advanceTime(state,1,"combat");
-if(state.exploration.enemyHp>0){state.player.hp=Math.max(0,state.player.hp-8);log("造成 "+dmg+" 點傷害，敵人反擊。");}
+if(state.exploration.enemyHp>0){applyDamage(state,8);log("造成 "+dmg+" 點傷害，敵人反擊。");}
 else{state.player.xp+=25;addItem(state,"coin",8,"戰鬥獎勵");log("戰鬥勝利，獲得經驗與生存幣。");screen="explore";}
 }
 function render(){
