@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {advanceTime} from "../src/core/time.js";
+import {advanceTime,applyDamage} from "../src/core/time.js";
 import {addItem,usedSlots,countItem} from "../src/systems/inventory.js";
 import {getAvailableFloors,findFloor,drawNextFloor} from "../src/data/floors.js";
 import {searchZone} from "../src/systems/exploration.js";
@@ -55,5 +55,10 @@ const s6=state();s6.rngSeed=1;s6.exploration={active:true,floorId:"FL001",remain
 searchZone(s6,{id:"carry-test",name:"搬運測試區",loot:[["water",2,2]]},"quick");
 assert.equal(s6.exploration.remainingMinutes,54,"carrying collected loot adds weight-based time cost");
 assert.equal(BALANCE.baseDailyStops,3,"base daily exploration allowance remains three");
+const s7=state();
+for(const [id,q] of [["water",2],["food",2],["bandage",1],["tool",1],["sword",1],["bracelet",1],["core",1],["charm",1]])assert.equal(addItem(s7,id,q,"新手寶箱"),true,"starter chest reward fits in initial bag: "+id);
+assert.equal(usedSlots(s7),10,"all normal and hidden chest rewards fit exactly in ten cells");
+const s8=state();addItem(s8,"charm",1,"測試");s8.player.charmEquipped=true;applyDamage(s8,200);
+assert.equal(s8.player.hp,20,"equipped one-use charm prevents lethal damage");assert.equal(s8.player.dead,false,"charm prevents death");assert.equal(countItem(s8,"charm"),0,"charm is consumed on activation");
 
-console.log("V0.2.1 core tests passed: time, midnight reset, inventory, floor progression, exploration, and carry time.");
+console.log("V0.2.1 core tests passed: time, midnight reset, inventory, floor progression, exploration, carry time, starter chest capacity, and charm activation.");
