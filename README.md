@@ -5,18 +5,23 @@
 This branch is the staged V0.2.1 core-engine implementation. The main branch remains the V0.1 baseline until this branch passes acceptance testing and is explicitly promoted.
 
 ### Implemented in this milestone
-- Mobile-first PWA shell and existing art asset preservation.
-- IndexedDB save/load with JSON export/import.
-- V0.1 localStorage save migration while retaining original save keys.
-- Central game-time engine with midnight reset and no offline progression.
+- Mobile-first PWA shell with the existing art assets preserved.
+- IndexedDB save/load, JSON export/import, and V0.1 localStorage migration without deleting legacy saves.
+- Central game-time engine, midnight reset, survival drain, fatigue/energy progression, and no offline progression.
 - Three base daily exploration stops plus separately tracked same-day bonus stops.
 - Configurable random extra-stop chance and daily cap.
-- Data-driven item definitions, item instances, multi-cell inventory capacity, and infinite bag after Abu contract.
-- Progress-based floor pool, initial eight floor definitions, and three search modes.
-- Central balance database and action de-duplication guard.
+- Progress-based random floor selection, fixed story-floor priority, and ordinary-floor skip cost.
+- Data-driven item definitions and item instances, multi-cell inventory, item-weight-based carry time, and infinite bag after Abu contract.
+- Initial eight floor definitions, three search modes, and central balance database.
+- Shared lethal-damage handling for the one-use survival charm.
+- Automated Node regression test suite and GitHub Actions workflow.
 
-### Development notes
-- Default mode: Normal / Story / Progress / Adaptive.
-- Extra exploration stop default: 8% chance on successful return, maximum +2 per game day; configurable in src/data/balance.js.
-- This branch is a development build. It has not been merged into main or deployed to the production URL.
-- Run from a static HTTPS host or localhost for IndexedDB and service worker support.
+### Development defaults
+- Difficulty: Normal.
+- Mode: Story.
+- Floor generation: Progress.
+- Balance: Adaptive.
+- Extra exploration stop: 8% chance on successful return, maximum +2 per game day; configurable in src/data/balance.js.
+
+### Status
+This is a development branch. It has not been merged into main or deployed to the production URL. Verify the branch test results and perform browser/mobile acceptance testing before promotion.
