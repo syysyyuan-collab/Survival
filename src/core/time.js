@@ -3,7 +3,9 @@ export function advanceTime(state,minutes,activity="normal"){
 const rate=BALANCE.survivalDrainPerHour[activity]||BALANCE.survivalDrainPerHour.normal;
 for(let i=0;i<Math.max(0,Math.floor(minutes));i++){
 state.minuteOfDay++;state.player.satiety=Math.max(0,state.player.satiety-rate.satiety/60);state.player.hydration=Math.max(0,state.player.hydration-rate.hydration/60);
-state.productionMinutes=(state.productionMinutes||0)+1;\nstate.player.energy=Math.min(100,(state.player.energy??100)+0.1);\nif(activity==="explore"||activity==="combat"||activity==="craft")state.player.fatigue=Math.min(100,(state.player.fatigue||0)+1/15);
+state.productionMinutes=(state.productionMinutes||0)+1;
+state.player.energy=Math.min(100,(state.player.energy??100)+0.1);
+if(activity==="explore"||activity==="combat"||activity==="craft")state.player.fatigue=Math.min(100,(state.player.fatigue||0)+1/15);
 if(state.player.autoFood&&state.player.satiety<=state.player.supplyThreshold&&consume(state,"food"))state.player.satiety=Math.min(100,state.player.satiety+30);
 if(state.player.autoWater&&state.player.hydration<=state.player.supplyThreshold&&consume(state,"water"))state.player.hydration=Math.min(100,state.player.hydration+35);
 shortageDamage(state);
