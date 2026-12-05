@@ -11,6 +11,8 @@ loot:{
  riskBonus:{"普通":0,"優良":0.025,"稀有":0.055,"史詩":0.035,"傳說":0.018},
  hiddenBaseChance:0.22
 },
+mentalDrainPerHour:{sleep:0,rest:0,normal:0.1,craft:0.2,explore:0.8,combat:2},
+mentalCollapse:{recoveryThreshold:30,attackMultiplier:0.7,incomingDamageMultiplier:1.3},
 floor:{defaultTimeLimit:60},
 survivalDrainPerHour:{sleep:{satiety:0.7,hydration:1},rest:{satiety:1,hydration:1.5},normal:{satiety:2,hydration:3},craft:{satiety:3,hydration:4},explore:{satiety:4,hydration:5},combat:{satiety:6,hydration:8}},
 inventory:{normalSlots:10,storageSlots:30,infiniteAfterPet:true},
