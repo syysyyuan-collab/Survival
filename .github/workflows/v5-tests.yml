@@ -1,0 +1,20 @@
+name: V5 regression tests
+
+on:
+  push:
+    branches: [v5-integration]
+  pull_request:
+    branches: [v0.2.1-core-dev]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run regression tests
+        run: npm test
