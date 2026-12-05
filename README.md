@@ -20,6 +20,7 @@ This branch integrates the V5 design into the existing V0.3.0 base. It is a sepa
 - Three independent manual save slots are available in the elevator; automatic save remains separate.
 - Exploration livestream is forced on; it can be turned off while in the elevator, and comments can be toggled.
 - Mental value drains by activity; reaching zero triggers mental collapse, reducing outgoing damage and increasing incoming damage until mental recovery.
+- Equipment slots: weapon 1, armor 1, accessories 2, special equipment 3; attribute requirements and equipment bonuses are applied.
 
 ### Current configurable test balance
 
@@ -38,4 +39,4 @@ npm test
 
 ### Not yet fully integrated
 
-Equipment slot enforcement, full clothing condition system, furniture placement/rotation, machine power pause/resume, daily missions, global disaster event scheduling, free-mode occupation events, and the full NPC/monster content expansion remain follow-up V5 work.
+Full clothing condition system, furniture placement/rotation, machine power pause/resume, daily missions, global disaster event scheduling, free-mode occupation events, and the full NPC/monster content expansion remain follow-up V5 work.
