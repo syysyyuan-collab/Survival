@@ -3,6 +3,10 @@ export function advanceTime(state,minutes,activity="normal"){
  const rate=BALANCE.survivalDrainPerHour[activity]||BALANCE.survivalDrainPerHour.normal;
  for(let i=0;i<Math.max(0,Math.floor(minutes))&&!state.player.dead;i++){
   state.minuteOfDay++;state.player.satiety=Math.max(0,state.player.satiety-rate.satiety/60);state.player.hydration=Math.max(0,state.player.hydration-rate.hydration/60);state.player.energy=Math.min(state.player.maxEnergy||100,(state.player.energy??100)+0.1);
+  const mentalRate=BALANCE.mentalDrainPerHour?.[activity]??0.1;
+  state.player.mental=Math.max(0,Math.min(state.player.maxMental||100,(state.player.mental??100)-mentalRate/60));
+  if(state.player.mental<=0&&!state.player.mentalCollapsed){state.player.mentalCollapsed=true;state.player.statusEffects=state.player.statusEffects||[];if(!state.player.statusEffects.some(x=>x.id==="mental-collapse"))state.player.statusEffects.push({id:"mental-collapse",name:"精神崩潰"});state.log.unshift("精神值歸零：單曉陷入精神崩潰，戰鬥能力大幅下降。");}
+  if(state.player.mentalCollapsed&&state.player.mental>=BALANCE.mentalCollapse.recoveryThreshold){state.player.mentalCollapsed=false;state.player.statusEffects=(state.player.statusEffects||[]).filter(x=>x.id!=="mental-collapse");state.log.unshift("精神狀態逐漸穩定，已解除精神崩潰。");}
   if(activity==="explore"||activity==="combat"||activity==="craft")state.player.fatigue=Math.min(100,(state.player.fatigue||0)+1/15);
   state.productionMinutes=(state.productionMinutes||0)+1;
   if(state.player.autoFood&&state.player.satiety<=state.player.supplyThreshold&&consume(state,"food"))state.player.satiety=Math.min(100,state.player.satiety+30);
