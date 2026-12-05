@@ -55,6 +55,16 @@ assert.equal(usedSlotsFor(floorPlacement.elevator.floorItems),1);
 assert.equal(moveFromFloor(floorPlacement,"water",1).ok,true);
 assert.equal(countItem(floorPlacement,"water"),2);
 
+const overflow=state();
+overflow.inventoryCapacity=1;
+addItem(overflow,"water",1);
+overflow.exploration={active:true,floorId:"FL001",remainingMinutes:60,searched:[],timeExpired:false,floorCache:[]};
+const overflowResult=searchZone(overflow,{id:"overflow-zone",name:"滿載測試區",stock:[{itemId:"metal",quantity:2,rarity:"普通",hidden:false}]},"thorough");
+assert.equal(overflowResult.ok,true);
+assert.equal(countItem(overflow,"metal"),0);
+assert.equal(overflow.exploration.floorCache[0].itemId,"metal");
+assert.equal(overflow.exploration.floorCache[0].quantity,2);
+
 const midnight=state();
 midnight.minuteOfDay=1439;
 midnight.baseStopsRemaining=0;
