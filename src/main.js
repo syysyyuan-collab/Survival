@@ -60,7 +60,13 @@ function statusPanel(){
 const p=state.player,stats=[["生命","hp","maxHp","#e85a65"],["體力","stamina","maxStamina","#e5b65d"],["精神","mental","maxMental","#a98bd8"],["飽食","satiety",null,"#d49c68"],["飲水","hydration",null,"#59b9e3"]];
 return '<section class="panel"><div class="row"><small>DAY '+state.day+' · '+clock()+' · Lv.'+p.level+'</small><span class="pill">'+(state.exploration?"樓層探索":"電梯安全區")+'</span></div><div class="stats">'+stats.map(([n,k,m,c])=>'<div>'+n+'<br><b class="meter">'+Math.ceil(p[k])+'/'+(m?p[m]:100)+'</b><div class="bar"><i style="width:'+Math.max(0,Math.min(100,p[k]/(m?p[m]:100)*100))+'%;--bar:'+c+'"></i></div></div>').join("")+'</div><div class="currency-row"><span>🪙 生存幣 <b>'+state.currencies.survival+'</b></span><span>🟣 詭幣 <b>'+state.currencies.ghost+'</b></span><span>🔷 結晶 <b>'+countItem(state,"crystal")+'</b></span></div><div class="row"><small>疲勞 '+Math.floor(p.fatigue)+'</small><small>今日探索剩餘 '+availableStops()+' 次（基本 '+state.baseStopsRemaining+' + 額外 '+totalBonus()+'）</small></div></section>';
 }
-function nav(){return '<div class="nav">'+button("基地","base")+button("探索","floors")+button("背包","bag")+button("倉庫","storage")+button("工作檯","workbench")+button("商店","shop")+button("角色","character")+button("直播","stream")+'</div>';}
+function nav(){
+if(state.exploration?.active){
+const back=state.exploration.enemyHp>0?"combat":"explore",label=state.exploration.enemyHp>0?"返回戰鬥":"當前樓層";
+return '<div class="nav">'+button(label,back)+button("背包","bag")+button("直播","stream")+'</div>';
+}
+return '<div class="nav">'+button("基地","base")+button("探索","floors")+button("背包","bag")+button("倉庫","storage")+button("工作檯","workbench")+button("商店","shop")+button("角色","character")+button("直播","stream")+'</div>';
+}
 function logPanel(){return '<section class="panel log"><b>系統紀錄</b>'+state.log.slice(0,6).map(x=>'<div>› '+esc(x)+'</div>').join("")+'</section>';}
 function chatPanel(limit=5){
 const list=(state.chat?.history||[]).slice(0,limit);
@@ -196,7 +202,7 @@ const b=e.target.closest("button[data-action]");if(!b)return;const a=b.dataset.a
 if(a==="new"){startNew();return;}if(a==="continue"){await continueGame();return;}if(a==="import"){document.getElementById("import-file").click();return;}
 if(a==="home"){state=null;screen="home";render();return;}if(a==="save"){await persist();alert("存檔成功。");return;}
 if(a==="export"){if(!state)return;const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="elevator-v5.0.0-save.json";link.click();URL.revokeObjectURL(url);return;}
-if(["base","floors","bag","storage","workbench","shop","ghost","character","stream","settings","chest","saves"].includes(a)){if(a==="floors"&&!state.nextFloorId)state.nextFloorId=drawNextFloor(state,()=>random01(state)).id;screen=a;await persist();render();return;}
+if(["base","floors","bag","storage","workbench","shop","ghost","character","stream","settings","chest","saves","explore","combat"].includes(a)){if(a==="floors"&&!state.nextFloorId)state.nextFloorId=drawNextFloor(state,()=>random01(state)).id;screen=a;await persist();render();return;}
 if(a==="awaken"){await action("awaken",awaken);return;}if(a==="openChest"){await action("open-chest",openChest);return;}
 if(a==="skipFloor"){await action("skip-floor",()=>{const f=findFloor(state.nextFloorId);if(f.mandatory){log("特殊劇情樓層不可跳過。");return;}if(consumeStop()){state.completedExplorations++;state.lastFloorId=f.id;state.nextFloorId=null;screen="base";log("已跳過普通樓層："+f.name+"，消耗一次探索次數。");}});return;}
 if(a==="floor"){await action("start-floor",()=>beginFloor(b.dataset.floor));return;}if(a==="search"){await action("search-"+b.dataset.zone+"-"+b.dataset.mode,()=>search(b.dataset.zone,b.dataset.mode));return;}
