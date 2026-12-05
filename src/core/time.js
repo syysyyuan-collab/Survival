@@ -1,4 +1,5 @@
 import {BALANCE} from "../data/balance.js";
+import {ITEMS} from "../data/items.js";
 export function advanceTime(state,minutes,activity="normal"){
  const rate=BALANCE.survivalDrainPerHour[activity]||BALANCE.survivalDrainPerHour.normal;
  for(let i=0;i<Math.max(0,Math.floor(minutes))&&!state.player.dead;i++){
@@ -19,7 +20,15 @@ export function advanceTime(state,minutes,activity="normal"){
  state.log=state.log.slice(0,30);
 }
 export function applyDamage(state,amount){
- if(amount<=0||state.player.dead)return;const reduction=Math.max(0,Math.floor(((state.player.attributes?.end||10)-10)/3));state.player.hp=Math.max(0,state.player.hp-Math.max(1,amount-reduction));
- if(state.player.hp===0){if(state.player.charmEquipped&&consume(state,"charm")){state.player.charmEquipped=false;state.player.hp=20;state.log.unshift("保命護符自動觸發，符牌碎裂，生命恢復至 20。");}else state.player.dead=true;}
+ if(amount<=0||state.player.dead)return;
+ const armor=(state.player.equipment?.armor||[]).reduce((n,id)=>n+(ITEMS[id]?.bonuses?.defense||0),0);
+ const reduction=Math.max(0,Math.floor(((state.player.attributes?.end||10)-10)/3)+armor);
+ state.player.hp=Math.max(0,state.player.hp-Math.max(1,amount-reduction));
+ if(state.player.hp===0){
+  const special=state.player.equipment?.special||[],charmIndex=special.indexOf("charm");
+  if(state.player.charmEquipped&&charmIndex>=0){special[charmIndex]=null;state.player.charmEquipped=false;state.player.hp=20;state.log.unshift("保命護符自動觸發，符牌碎裂，生命恢復至 20。");}
+  else if(state.player.charmEquipped&&consume(state,"charm")){state.player.charmEquipped=false;state.player.hp=20;state.log.unshift("保命護符自動觸發，符牌碎裂，生命恢復至 20。");}
+  else state.player.dead=true;
+ }
 }
 function consume(state,itemId){const stack=state.bag.find(x=>x.itemId===itemId&&x.quantity>0);if(!stack)return false;stack.quantity--;state.bag=state.bag.filter(x=>x.quantity>0);return true;}
