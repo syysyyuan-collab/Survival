@@ -1,27 +1,42 @@
 # 全民電梯求生：開局全知之眼
 
-## V0.3.0 Base Expansion
+## V5.0.0 Integration Branch
 
-This development branch extends the V0.2.1 core with elevator base management, item storage, workbench crafting, currencies, upgrades, and an NPC livestream chat.
+This branch integrates the V5 design into the existing V0.3.0 base. It is a separate development branch; the original V0.3.0 test branch and deployed site are not overwritten.
 
-### Implemented
-- Daily base exploration allowance increased to 10, with midnight reset and same-day bonus stops retained.
-- Elevator storage: move items between backpack and elevator storage, with a 30-cell storage capacity.
-- Item disposal from the backpack with confirmation.
-- Workbench blueprint discovery in selected exploration zones; build a workbench with materials and craft basic tools.
-- Survival coins for the elevator shop; ghost coins for ghost-related transactions and resonance upgrades when holding a ghost core.
-- Special energy crystals consumed to raise one of seven character attributes.
-- Detailed loot reports listing each obtained item, quantity, and items lost due to capacity.
-- Dedicated encounter UI with enemy artwork, health bar, and combat controls.
-- Event-driven NPC livestream chat with varied viewers and contextual comments.
-- IndexedDB save upgrade from V0.2.1 while preserving inventory and progress.
+### V5.0.0 core changes in this integration pass
 
-### Economy
-- Survival coins: ordinary shop purchases and sales.
-- Ghost coins: ghost encounters, ghost-related exchange and resonance upgrades.
-- Special energy crystals: character attribute upgrades.
-- Workbench blueprint: random discovery in selected floors; construction requires 6 metal and 4 cloth.
-- Basic tool recipe: 2 metal + 1 cloth; 15 in-game minutes.
+- New games begin on Day 1 at 08:00.
+- Three basic exploration stops per day; reset at 00:00 and do not accumulate.
+- Random bonus exploration stops remain configurable (current test balance: 8% on return, maximum two per day).
+- Main story floor FL008 remains fixed to progression; ordinary floors are selected from the unlocked pool.
+- Floor loot is generated before entry and stored in the active floor instance.
+- Leaving a floor closes that instance; the same instance cannot be re-entered through normal floor selection.
+- Five item rarity tiers: 普通、優良、稀有、史詩、傳說.
+- Floor danger affects item appearance probabilities; search mode affects search scope and quantity.
+- Elevator storage starts at 30 slots and can be upgraded.
+- Items can be moved into the storage locker or placed on the elevator floor.
+- Existing V0.3.0 saves migrate to schema version 4 and are clamped to the V5 daily stop limit while preserving existing inventory and progress where possible.
+- Three independent manual save slots are available in the elevator; automatic save remains separate.
+- Exploration livestream is forced on; it can be turned off while in the elevator, and comments can be toggled.
+- Mental value drains by activity; reaching zero triggers mental collapse, reducing outgoing damage and increasing incoming damage until mental recovery.
+- Equipment slots: weapon 1, armor 1, accessories 2, special equipment 3; attribute requirements and equipment bonuses are applied.
 
-### Status
-This is a development branch and remains separate from main. Browser acceptance and save migration testing are required before promotion.
+### Current configurable test balance
+
+- Storage upgrade: +10 slots per upgrade; first upgrade costs 5 metal + 2 cloth and 30 in-game minutes. Cost increases with each upgrade.
+- Elevator floor placement currently has no configured area cap; floor-area limits remain a later balancing task.
+- Search times: quick 5 minutes, careful 10 minutes, thorough 15 minutes.
+- Existing survival and combat balance values are retained unless specifically changed by V5.
+
+### Validation
+
+Run:
+
+```sh
+npm test
+```
+
+### Not yet fully integrated
+
+Full clothing condition system, furniture placement/rotation, machine power pause/resume, daily missions, global disaster event scheduling, free-mode occupation events, and the full NPC/monster content expansion remain follow-up V5 work.

@@ -1,10 +1,22 @@
 export const BALANCE={
-version:"0.3.0",difficulty:"normal",dayMinutes:1440,baseDailyStops:10,
+version:"5.0.0",difficulty:"normal",dayMinutes:1440,baseDailyStops:3,
 extraStops:{chanceOnReturn:0.08,dailyCap:2,expires:"same-day"},
-search:{quick:{minutes:5,lootMultiplier:0.8,hiddenMultiplier:0.5},careful:{minutes:10,lootMultiplier:1.2,hiddenMultiplier:1},thorough:{minutes:15,lootMultiplier:1.5,hiddenMultiplier:1.5}},
+search:{
+ quick:{minutes:5,staminaCost:3,scope:0.4,quantityMultiplier:0.6},
+ careful:{minutes:10,staminaCost:5,scope:0.7,quantityMultiplier:0.85},
+ thorough:{minutes:15,staminaCost:8,scope:1,quantityMultiplier:1}
+},
+loot:{
+ raritySpawnChance:{"普通":0.88,"優良":0.62,"稀有":0.24,"史詩":0.09,"傳說":0.02},
+ riskBonus:{"普通":0,"優良":0.025,"稀有":0.055,"史詩":0.035,"傳說":0.018},
+ hiddenBaseChance:0.22
+},
+mentalDrainPerHour:{sleep:0,rest:0,normal:0.1,craft:0.2,explore:0.8,combat:2},
+mentalCollapse:{recoveryThreshold:30,attackMultiplier:0.7,incomingDamageMultiplier:1.3},
 floor:{defaultTimeLimit:60},
 survivalDrainPerHour:{sleep:{satiety:0.7,hydration:1},rest:{satiety:1,hydration:1.5},normal:{satiety:2,hydration:3},craft:{satiety:3,hydration:4},explore:{satiety:4,hydration:5},combat:{satiety:6,hydration:8}},
 inventory:{normalSlots:10,storageSlots:30,infiniteAfterPet:true},
+storageUpgrade:{capacityPerLevel:10,baseMetal:5,metalPerLevel:2,baseCloth:2,clothPerLevel:1,minutes:30},
 carry:{minutesPerWeight:1},
 xp:{base:100,exponent:1.5,freePointsPerLevel:3,softCap:100},
 workbench:{metal:6,cloth:4},
