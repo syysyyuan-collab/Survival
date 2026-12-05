@@ -69,7 +69,8 @@ return '<section class="panel chat-panel"><div class="row"><b>模擬線上平台
 function lootPanel(){
 if(!state.lastLootAt)return "";const rows=(state.lastLootReport||[]).map(x=>'<div class="loot-row"><span>'+esc(x.icon||"📦")+' '+esc(x.name)+' <small>· '+esc(x.rarity||"普通")+'</small></span><b>× '+x.quantity+'</b></div>').join("");
 const lost=(state.lastLootLost||[]).map(x=>'<div class="loot-lost">未能帶走：'+esc(x.name)+' × '+x.quantity+'（'+esc(x.rarity||"普通")+'）</div>').join("");
-return '<section class="panel loot-panel"><div class="row"><b>本次獲得物品紀錄</b><small>'+esc(state.lastLootAt.zone||"探索事件")+'</small></div>'+(rows||'<div class="empty">本次沒有取得物資</div>')+lost+'</section>';
+const cache=(state.exploration?.floorCache||[]).map((x,i)=>'<div class="loot-row"><span>暫存：'+esc(x.name)+' × '+x.quantity+' <small>· '+esc(x.rarity)+'</small></span>'+button("拾取","pickupFloorLoot","",false,'data-index="'+i+'"')+'</div>').join("");
+return '<section class="panel loot-panel"><div class="row"><b>本次獲得物品紀錄</b><small>'+esc(state.lastLootAt.zone||"探索事件")+'</small></div>'+(rows||'<div class="empty">本次沒有找到可帶走的物資</div>')+lost+(cache?'<h3>原樓層暫存物資</h3><p class="muted">背包滿載時，物資會暫存在目前樓層；離開樓層前可整理背包再拾取。</p>'+cache:'')+'</section>';
 }
 async function persist(){try{await saveGame(state);return true;}catch(e){console.error(e);log("存檔失敗：請匯出 JSON 備份。");return false;}}
 async function action(name,fn){if(busy||!state||state.player.dead)return;busy=true;try{const ok=performAction(state,name,fn);if(ok===false){busy=false;return;}if(state.player.dead)screen="dead";await persist();}catch(e){console.error(e);log("行動發生錯誤："+e.message);}busy=false;render();}
@@ -82,7 +83,7 @@ if(!consumeStop()){log("今日探索次數不足。");return;}
 const floor=findFloor(id),instance=generateFloorInstance(state,floor);
 state.floorHistory.push(instance);state.activeFloor=floor.id;state.lastFloorId=floor.id;state.nextFloorId=null;
 state.settings.liveEnabled=true;
-state.exploration={active:true,floorId:floor.id,instanceId:instance.instanceId,floorRisk:instance.risk,zones:instance.zones,remainingMinutes:floor.timeLimit,searched:[],timeExpired:false,encounterResolved:false,enemyHp:0,enemyMaxHp:0,enemyName:"",enemyDescription:"",enemyCanRetreat:true,streamLive:true};
+state.exploration={active:true,floorId:floor.id,instanceId:instance.instanceId,floorRisk:instance.risk,zones:instance.zones,floorCache:[],remainingMinutes:floor.timeLimit,searched:[],timeExpired:false,encounterResolved:false,enemyHp:0,enemyMaxHp:0,enemyName:"",enemyDescription:"",enemyCanRetreat:true,streamLive:true};
 screen="explore";log("電梯門開啟，抵達："+floor.name+"。樓層物資已預先生成並鎖定，探索限時 "+floor.timeLimit+" 分鐘。");
 }
 function returnToElevator(){
@@ -90,11 +91,12 @@ if(!state.exploration)return;
 if(state.exploration.enemyHp>0){log("敵人仍在附近，必須先處理遭遇才能返回。");return;}
 const closedId=state.exploration.instanceId;
 advanceTime(state,3,"normal");
-const record=state.floorHistory.find(x=>x.instanceId===closedId);if(record){record.status="closed";record.closedDay=state.day;record.closedMinute=state.minuteOfDay;}
+const record=state.floorHistory.find(x=>x.instanceId===closedId);if(record){record.status="closed";record.closedDay=state.day;record.closedMinute=state.minuteOfDay;record.floorCache=state.exploration.floorCache||[];}
 state.exploration.active=false;state.completedExplorations++;
 if(state.exploration.floorId==="FL008")state.storyFlags.midnightStoreCleared=true;
 if(random01(state)<BALANCE.extraStops.chanceOnReturn)awardBonusStop("探索返程獎勵");
 state.activeFloor=null;state.exploration=null;screen="base";
+if(state.exploration.floorCache?.length)log("仍有 "+state.exploration.floorCache.length+" 種物資留在原樓層，離開後將無法取回。");
 log("已安全返回電梯。此樓層實例已封存，除非使用特殊道具，不能返回原樓層。");postChat(state,"return");
 }
 function lootSummary(){return (state.lastLootReport||[]).map(x=>x.name+" × "+x.quantity).join("、")||"沒有找到物資";}
@@ -151,6 +153,7 @@ function storeItem(id){const r=moveToStorage(state,id);if(!r.ok){log(r.reason);r
 function retrieveItem(id){const r=moveFromStorage(state,id);if(!r.ok){log(r.reason);return;}log("已從電梯儲物櫃取回 "+ITEMS[id].name+" × "+r.quantity+"。");postChat(state,"storage","取回 "+ITEMS[id].name);}
 function placeItem(id){const r=moveToFloor(state,id);if(!r.ok){log(r.reason);return;}log("已將 "+ITEMS[id].name+" × "+r.quantity+" 放置在電梯地面。");}
 function pickupFloorItem(id){const r=moveFromFloor(state,id);if(!r.ok){log(r.reason);return;}log("已從電梯地面拾取 "+ITEMS[id].name+" × "+r.quantity+"。");}
+function pickupFloorLoot(index){const cache=state.exploration?.floorCache||[],entry=cache[index];if(!entry){log("這項暫存物資已不存在。");return;}if(!addItem(state,entry.itemId,entry.quantity,"原樓層暫存物資")){log("背包空間不足，請先整理背包再拾取。");return;}cache.splice(index,1);log("已從原樓層取回 "+entry.name+" × "+entry.quantity+"。");}
 function upgradeElevatorStorage(){const r=upgradeStorage(state);if(!r.ok){log(r.message);return;}advanceTime(state,r.minutes,"craft");log(r.message+" 消耗金屬材料 × "+r.metal+"、布料 × "+r.cloth+"，花費 "+r.minutes+" 分鐘。");postChat(state,"craft","電梯儲物櫃擴充至 "+r.newCapacity+" 格");}
 async function saveManualSlot(slot){if(state.exploration?.active||state.player.dead){log("只能在電梯內且非戰鬥狀態手動存檔。");render();return;}log("正在儲存至獨立存檔欄位："+slot+"。");try{await saveGame(state,slot);log("已儲存至獨立存檔欄位："+slot+"。");await persist();}catch{log("手動存檔失敗，請稍後再試。");}render();}
 async function loadManualSlot(slot){if(state.exploration?.active||state.player.dead){log("只能在電梯內且非戰鬥狀態讀取存檔。");render();return;}const loaded=await loadGame(slot);if(!loaded.state){alert("這個存檔欄位目前沒有資料。");return;}state=upgradeState(loaded.state);screen="base";await persist();render();alert("已載入 "+slot+" 存檔。");}
@@ -201,7 +204,7 @@ if(a==="return"){await action("return-elevator",returnToElevator);return;}if(a==
 if(a==="abu"){await action("abu-contract",contractAbu);return;}if(a==="useItem"){await action("use-"+id,()=>useItem(id));return;}
 if(a==="expand"){await action("expand-elevator",()=>{if(removeItem(state,"core",1)){state.elevatorArea+=4;log("空間核心啟動，電梯可用面積擴張。");}});return;}
 if(["attack","skill","guard"].includes(a)){await action("combat-"+a,()=>fight(a));return;}if(a==="fightRetreat"){await action("combat-retreat",()=>fight("retreat"));return;}
-if(a==="storeItem"){await action("store-"+id,()=>storeItem(id));return;}if(a==="retrieveItem"){await action("retrieve-"+id,()=>retrieveItem(id));return;}if(a==="placeItem"){await action("place-"+id,()=>placeItem(id));return;}if(a==="pickupFloorItem"){await action("pickup-floor-"+id,()=>pickupFloorItem(id));return;}if(a==="upgradeStorage"){await action("upgrade-storage",upgradeElevatorStorage);return;}if(a==="saveSlot"){const slot=b.dataset.slot;await saveManualSlot(slot);return;}if(a==="loadSlot"){await loadManualSlot(b.dataset.slot);return;}if(a==="dropItem"){await action("drop-"+id,()=>discardItem(id));return;}
+if(a==="storeItem"){await action("store-"+id,()=>storeItem(id));return;}if(a==="retrieveItem"){await action("retrieve-"+id,()=>retrieveItem(id));return;}if(a==="placeItem"){await action("place-"+id,()=>placeItem(id));return;}if(a==="pickupFloorItem"){await action("pickup-floor-"+id,()=>pickupFloorItem(id));return;}if(a==="pickupFloorLoot"){const index=Number(b.dataset.index);await action("pickup-floor-loot-"+index,()=>pickupFloorLoot(index));return;}if(a==="upgradeStorage"){await action("upgrade-storage",upgradeElevatorStorage);return;}if(a==="saveSlot"){const slot=b.dataset.slot;await saveManualSlot(slot);return;}if(a==="loadSlot"){await loadManualSlot(b.dataset.slot);return;}if(a==="dropItem"){await action("drop-"+id,()=>discardItem(id));return;}
 if(a==="buildWorkbench"){await action("build-workbench",buildWorkbench);return;}if(a==="craftTool"){await action("craft-tool",craftTool);return;}
 if(a==="buyItem"){await action("buy-"+id,()=>buyItem(id));return;}if(a==="sellItem"){await action("sell-"+id,()=>sellItem(id));return;}
 if(a==="upgradeGhost"){await action("upgrade-ghost",upgradeGhost);return;}if(a==="buyGhostCore"){await action("buy-ghost-core",buyGhostCore);return;}
