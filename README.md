@@ -19,6 +19,7 @@ This branch integrates the V5 design into the existing V0.3.0 base. It is a sepa
 - Existing V0.3.0 saves migrate to schema version 4 and are clamped to the V5 daily stop limit while preserving existing inventory and progress where possible.
 - Three independent manual save slots are available in the elevator; automatic save remains separate.
 - Exploration livestream is forced on; it can be turned off while in the elevator, and comments can be toggled.
+- Mental value drains by activity; reaching zero triggers mental collapse, reducing outgoing damage and increasing incoming damage until mental recovery.
 
 ### Current configurable test balance
 
@@ -37,4 +38,4 @@ npm test
 
 ### Not yet fully integrated
 
-Equipment slot enforcement, full clothing condition system, furniture placement/rotation, machine power pause/resume, daily missions, global disaster event scheduling, mental collapse effects, free-mode occupation events, and the full NPC/monster content expansion remain follow-up V5 work.
+Equipment slot enforcement, full clothing condition system, furniture placement/rotation, machine power pause/resume, daily missions, global disaster event scheduling, free-mode occupation events, and the full NPC/monster content expansion remain follow-up V5 work.
