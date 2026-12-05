@@ -13,6 +13,7 @@ import {canPerformCombatAction,combatFailureMessage} from "./systems/combat.js";
 import {buildWorkbench as buildWorkbenchState,craftItem as craftItemState,canBuildWorkbench,canCraft} from "./systems/crafting.js";
 import {postChat} from "./systems/chat.js";
 import {generateFloorInstance} from "./systems/floor-instance.js";
+import {equipItem as equipItemState,unequipItem as unequipItemState,equipmentBonus,getEquippedItems,normalizeEquipment} from "./systems/equipment.js";
 const app=document.getElementById("app");let state=null,screen="home",busy=false;
 const SHOP={water:8,food:10,bandage:25,cloth:12,metal:18,tool:60,sword:80,crystal:90};
 const STAT_INFO={str:["力量","提高普通攻擊傷害"],con:["體質","提高生命上限"],agi:["敏捷","提高體力上限"],spi:["精神","提高精神上限"],int:["智力","提高特殊能量上限"],end:["耐性","降低受到的傷害"],luk:["幸運","提高探索取得物資的機率"]};
@@ -29,6 +30,12 @@ const old=s.gameVersion||"0.2.1";
 s.player=s.player||{};s.player.attributes=s.player.attributes||{str:10,con:10,agi:10,spi:10,int:10,end:10,luk:10};
 for(const k of ["str","con","agi","spi","int","end","luk"])s.player.attributes[k]=s.player.attributes[k]??10;
 for(const [k,v] of Object.entries({maxHp:100,maxStamina:100,maxMental:100,maxEnergy:100,hp:100,stamina:100,mental:100,energy:100,ghostPowerLevel:0,mentalCollapsed:false,statusEffects:[]}))s.player[k]=s.player[k]??v;
+normalizeEquipment(s.player);
+if(s.player.charmEquipped&&!s.player.equipment.special.includes("charm")){
+ if(countItem(s,"charm")>0){removeItem(s,"charm",1);s.player.equipment.special[0]="charm";}
+ else s.player.charmEquipped=false;
+}
+s.player.charmEquipped=s.player.equipment.special.includes("charm");
 s.currencies=s.currencies||{survival:0,ghost:0};s.currencies.survival=s.currencies.survival||0;s.currencies.ghost=s.currencies.ghost||0;
 const oldCoins=countItem(s,"coin");if(oldCoins){removeItem(s,"coin",oldCoins);s.currencies.survival+=oldCoins;}
 s.elevator=s.elevator||{storage:[],storageCapacity:30,workbench:false};
@@ -144,7 +151,7 @@ else{applyDamage(state,8);log("撤退失敗！敵人趁機反擊，受到傷害�
 return;
 }
 if(!canPerformCombatAction(state.player,kind)){log(combatFailureMessage(state.player,kind));return;}
-const strength=Math.max(0,Math.floor(((state.player.attributes.str||10)-10)/2)),baseDamage=kind==="guard"?2:kind==="skill"?18+strength+state.player.ghostPowerLevel*2:7+strength+state.player.ghostPowerLevel,dmg=Math.max(1,Math.floor(baseDamage*(state.player.mentalCollapsed?BALANCE.mentalCollapse.attackMultiplier:1)));
+const strength=Math.max(0,Math.floor(((state.player.attributes.str||10)-10)/2)),baseDamage=kind==="guard"?2:kind==="skill"?18+strength+state.player.ghostPowerLevel*2:7+strength+state.player.ghostPowerLevel,dmg=Math.max(1,Math.floor(baseDamage*(state.player.mentalCollapsed?BALANCE.mentalCollapse.attackMultiplier:1)+equipmentBonus(state,"attack")));
 if(kind==="skill")state.player.energy=Math.max(0,state.player.energy-15);state.player.stamina=Math.max(0,state.player.stamina-2);state.exploration.enemyHp=Math.max(0,e-dmg);advanceTime(state,1,"combat");
 if(state.exploration.enemyHp>0){applyDamage(state,(kind==="guard"?3:8)*(state.player.mentalCollapsed?BALANCE.mentalCollapse.incomingDamageMultiplier:1));log("造成 "+dmg+" 點傷害，敵人反擊。");postChat(state,"combat");}
 else{state.player.xp+=25;state.currencies.survival+=8;state.currencies.ghost+=5;const rows=[{itemId:"survival",name:"生存幣",icon:"🪙",quantity:8},{itemId:"ghost",name:"詭幣",icon:"🟣",quantity:5}],lost=[];if(random01(state)<0.45){if(addItem(state,"ghostCore",1,"詭異守衛掉落"))rows.push({itemId:"ghostCore",name:ITEMS.ghostCore.name,icon:ITEMS.ghostCore.icon,quantity:1});else lost.push({name:ITEMS.ghostCore.name,quantity:1});}setLootReport(rows,lost,"詭異守衛戰利品");log("戰鬥勝利！"+rows.map(x=>x.name+" × "+x.quantity).join("、")+(lost.length?"；詭異核心因背包空間不足而掉落。":""));state.exploration.enemyHp=0;screen="explore";postChat(state,"victory",lootSummary());}
@@ -160,17 +167,23 @@ function storeItem(id){const r=moveToStorage(state,id);if(!r.ok){log(r.reason);r
 function retrieveItem(id){const r=moveFromStorage(state,id);if(!r.ok){log(r.reason);return;}log("已從電梯儲物櫃取回 "+ITEMS[id].name+" × "+r.quantity+"。");postChat(state,"storage","取回 "+ITEMS[id].name);}
 function placeItem(id){const r=moveToFloor(state,id);if(!r.ok){log(r.reason);return;}log("已將 "+ITEMS[id].name+" × "+r.quantity+" 放置在電梯地面。");}
 function pickupFloorItem(id){const r=moveFromFloor(state,id);if(!r.ok){log(r.reason);return;}log("已從電梯地面拾取 "+ITEMS[id].name+" × "+r.quantity+"。");}
+function equipItem(id){const r=equipItemState(state,id);log(r.message);if(r.ok)postChat(state,"upgrade","裝備 "+ITEMS[id].name);}
+function unequipItem(slot,index){const r=unequipItemState(state,slot,index);log(r.message);}
 function pickupFloorLoot(index){const cache=state.exploration?.floorCache||[],entry=cache[index];if(!entry){log("這項暫存物資已不存在。");return;}if(!addItem(state,entry.itemId,entry.quantity,"原樓層暫存物資")){log("背包空間不足，請先整理背包再拾取。");return;}cache.splice(index,1);log("已從原樓層取回 "+entry.name+" × "+entry.quantity+"。");}
 function upgradeElevatorStorage(){if(state.player.stamina<=0){log("體力歸零，無法進行高消耗建造。");return;}const r=upgradeStorage(state);if(!r.ok){log(r.message);return;}advanceTime(state,r.minutes,"craft");log(r.message+" 消耗金屬材料 × "+r.metal+"、布料 × "+r.cloth+"，花費 "+r.minutes+" 分鐘。");postChat(state,"craft","電梯儲物櫃擴充至 "+r.newCapacity+" 格");}
 async function saveManualSlot(slot){if(state.exploration?.active||state.player.dead){log("只能在電梯內且非戰鬥狀態手動存檔。");render();return;}log("正在儲存至獨立存檔欄位："+slot+"。");try{await saveGame(state,slot);log("已儲存至獨立存檔欄位："+slot+"。");await persist();}catch{log("手動存檔失敗，請稍後再試。");}render();}
 async function loadManualSlot(slot){if(state.exploration?.active||state.player.dead){log("只能在電梯內且非戰鬥狀態讀取存檔。");render();return;}const loaded=await loadGame(slot);if(!loaded.state){alert("這個存檔欄位目前沒有資料。");return;}state=upgradeState(loaded.state);screen="base";await persist();render();alert("已載入 "+slot+" 存檔。");}
 function discardItem(id){if(!confirm("確定要丟棄 1 個「"+ITEMS[id].name+"」嗎？丟棄後無法復原。"))return;if(dropItem(state,id,1))log("已丟棄 "+ITEMS[id].name+" × 1。");}
+function renderEquipment(){
+ const groups=getEquippedItems(state),names={weapon:"武器",armor:"防具",accessories:"飾品",special:"特殊裝備"};
+ return groups.map(group=>'<div class="floor-card"><b>'+group.label+'</b><div class="item-actions">'+group.items.map((id,index)=>id?'<div class="shop-row"><span>'+((ITEMS[id]?.icon)||"📦")+' '+(ITEMS[id]?.name||id)+' <small>· '+(ITEMS[id]?.rarity||"普通")+'</small></span>'+button("卸下","unequipItem","",false,'data-slot="'+group.slot+'" data-index="'+index+'"')+'</div>':'<div class="empty">'+group.label+'欄位 '+(index+1)+'｜尚未裝備</div>').join("")+'</div></div>').join("");
+}
 function renderItems(collection,mode){
 if(!collection?.length)return '<div class="empty">目前沒有物品</div>';
 return collection.map(st=>{
 const d=ITEMS[st.itemId];if(!d)return "";let actions="";
 if(mode==="bag"){
-actions=button("存入儲物櫃","storeItem","",false,'data-item="'+st.itemId+'"')+button("放置地面","placeItem","",false,'data-item="'+st.itemId+'"')+button("丟棄 1","dropItem","danger",false,'data-item="'+st.itemId+'"')+(d.usable?button("使用","useItem","",false,'data-item="'+st.itemId+'"'):"");
+actions=button("存入儲物櫃","storeItem","",false,'data-item="'+st.itemId+'"')+button("放置地面","placeItem","",false,'data-item="'+st.itemId+'"')+button("丟棄 1","dropItem","danger",false,'data-item="'+st.itemId+'"')+(d.equipSlot?button("裝備","equipItem","",false,'data-item="'+st.itemId+'"'):"")+(d.usable?button("使用","useItem","",false,'data-item="'+st.itemId+'"'):"");
 }else if(mode==="floor")actions=button("拾取回背包","pickupFloorItem","",false,'data-item="'+st.itemId+'"');
 else actions=button("取回背包","retrieveItem","",false,'data-item="'+st.itemId+'"');
 return '<div class="item-card"><div class="item-main"><span class="item-icon">'+d.icon+'</span><div class="grow"><b>'+d.name+'</b><small>稀有度：'+(d.rarity||"普通")+' · 數量 '+st.quantity+' · '+(st.condition||"完好")+'</small></div></div><div class="item-actions">'+actions+'</div></div>';
@@ -211,7 +224,7 @@ if(a==="return"){await action("return-elevator",returnToElevator);return;}if(a==
 if(a==="abu"){await action("abu-contract",contractAbu);return;}if(a==="useItem"){await action("use-"+id,()=>useItem(id));return;}
 if(a==="expand"){await action("expand-elevator",()=>{if(removeItem(state,"core",1)){state.elevatorArea+=4;log("空間核心啟動，電梯可用面積擴張。");}});return;}
 if(["attack","skill","guard"].includes(a)){await action("combat-"+a,()=>fight(a));return;}if(a==="fightRetreat"){await action("combat-retreat",()=>fight("retreat"));return;}
-if(a==="storeItem"){await action("store-"+id,()=>storeItem(id));return;}if(a==="retrieveItem"){await action("retrieve-"+id,()=>retrieveItem(id));return;}if(a==="placeItem"){await action("place-"+id,()=>placeItem(id));return;}if(a==="pickupFloorItem"){await action("pickup-floor-"+id,()=>pickupFloorItem(id));return;}if(a==="pickupFloorLoot"){const index=Number(b.dataset.index);await action("pickup-floor-loot-"+index,()=>pickupFloorLoot(index));return;}if(a==="upgradeStorage"){await action("upgrade-storage",upgradeElevatorStorage);return;}if(a==="saveSlot"){const slot=b.dataset.slot;await saveManualSlot(slot);return;}if(a==="loadSlot"){await loadManualSlot(b.dataset.slot);return;}if(a==="dropItem"){await action("drop-"+id,()=>discardItem(id));return;}
+if(a==="equipItem"){await action("equip-"+id,()=>equipItem(id));return;}if(a==="unequipItem"){const slot=b.dataset.slot,index=Number(b.dataset.index);await action("unequip-"+slot+"-"+index,()=>unequipItem(slot,index));return;}if(a==="storeItem"){await action("store-"+id,()=>storeItem(id));return;}if(a==="retrieveItem"){await action("retrieve-"+id,()=>retrieveItem(id));return;}if(a==="placeItem"){await action("place-"+id,()=>placeItem(id));return;}if(a==="pickupFloorItem"){await action("pickup-floor-"+id,()=>pickupFloorItem(id));return;}if(a==="pickupFloorLoot"){const index=Number(b.dataset.index);await action("pickup-floor-loot-"+index,()=>pickupFloorLoot(index));return;}if(a==="upgradeStorage"){await action("upgrade-storage",upgradeElevatorStorage);return;}if(a==="saveSlot"){const slot=b.dataset.slot;await saveManualSlot(slot);return;}if(a==="loadSlot"){await loadManualSlot(b.dataset.slot);return;}if(a==="dropItem"){await action("drop-"+id,()=>discardItem(id));return;}
 if(a==="buildWorkbench"){await action("build-workbench",buildWorkbench);return;}if(a==="craftTool"){await action("craft-tool",craftTool);return;}
 if(a==="buyItem"){await action("buy-"+id,()=>buyItem(id));return;}if(a==="sellItem"){await action("sell-"+id,()=>sellItem(id));return;}
 if(a==="upgradeGhost"){await action("upgrade-ghost",upgradeGhost);return;}if(a==="buyGhostCore"){await action("buy-ghost-core",buyGhostCore);return;}
