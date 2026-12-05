@@ -1,9 +1,9 @@
 {
   "name": "elevator-survival",
   "private": true,
-  "version": "0.3.0",
+  "version": "5.0.0",
   "type": "module",
   "scripts": {
-    "test": "node tests/core.test.js"
+    "test": "node tests/core.test.js && node tests/v5.test.js"
   }
 }
