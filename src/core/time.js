@@ -3,7 +3,9 @@ import {ITEMS} from "../data/items.js";
 export function advanceTime(state,minutes,activity="normal"){
  const rate=BALANCE.survivalDrainPerHour[activity]||BALANCE.survivalDrainPerHour.normal;
  for(let i=0;i<Math.max(0,Math.floor(minutes))&&!state.player.dead;i++){
-  state.minuteOfDay++;state.player.satiety=Math.max(0,state.player.satiety-rate.satiety/60);state.player.hydration=Math.max(0,state.player.hydration-rate.hydration/60);state.player.energy=Math.min(state.player.maxEnergy||100,(state.player.energy??100)+0.1);
+  state.minuteOfDay++;state.player.satiety=Math.max(0,state.player.satiety-rate.satiety/60);state.player.hydration=Math.max(0,state.player.hydration-rate.hydration/60);
+  const energyBonus=Object.values(state.player.equipment||{}).flat().reduce((n,id)=>n+(ITEMS[id]?.bonuses?.energyMax||0),0);
+  state.player.energy=Math.min((state.player.maxEnergy||100)+energyBonus,(state.player.energy??100)+0.1);
   const mentalRate=BALANCE.mentalDrainPerHour?.[activity]??0.1;
   state.player.mental=Math.max(0,Math.min(state.player.maxMental||100,(state.player.mental??100)-mentalRate/60));
   if(state.player.mental<=0&&!state.player.mentalCollapsed){state.player.mentalCollapsed=true;state.player.statusEffects=state.player.statusEffects||[];if(!state.player.statusEffects.some(x=>x.id==="mental-collapse"))state.player.statusEffects.push({id:"mental-collapse",name:"精神崩潰"});state.log.unshift("精神值歸零：單曉陷入精神崩潰，戰鬥能力大幅下降。");}
