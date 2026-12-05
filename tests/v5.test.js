@@ -4,10 +4,11 @@ import {FLOORS} from "../src/data/floors.js";
 import {generateFloorInstance} from "../src/systems/floor-instance.js";
 import {searchZone} from "../src/systems/exploration.js";
 import {addItem,countItem,moveToFloor,moveFromFloor,upgradeStorage,canUpgradeStorage,usedSlotsFor} from "../src/systems/inventory.js";
-import {advanceTime} from "../src/core/time.js";
+import {advanceTime,applyDamage} from "../src/core/time.js";
+import {equipItem,unequipItem,equipmentBonus} from "../src/systems/equipment.js";
 
 function state(){
- return {schemaVersion:4,gameVersion:"5.0.0",day:1,minuteOfDay:480,baseStopsRemaining:3,dailyStopLimit:3,bonusStops:[],extraStopsEarnedToday:0,productionMinutes:0,currencies:{survival:30,ghost:0},elevator:{storage:[],storageCapacity:30,storageLevel:0,floorItems:[],workbench:false},player:{hp:100,maxHp:100,stamina:100,maxStamina:100,mental:100,maxMental:100,satiety:100,hydration:100,energy:100,maxEnergy:100,fatigue:0,attributes:{str:10,con:10,agi:10,spi:10,int:10,end:10,luk:10},autoFood:false,autoWater:false,supplyThreshold:30,pet:false,infiniteBag:false,charmEquipped:false,dead:false},bag:[],inventoryCapacity:10,itemCounter:0,log:[],rngSeed:123456789,completedExplorations:0,storyFlags:{midnightStoreCleared:false},exploration:null,floorHistory:[],floorInstanceSeq:0};
+ return {schemaVersion:4,gameVersion:"5.0.0",day:1,minuteOfDay:480,baseStopsRemaining:3,dailyStopLimit:3,bonusStops:[],extraStopsEarnedToday:0,productionMinutes:0,currencies:{survival:30,ghost:0},elevator:{storage:[],storageCapacity:30,storageLevel:0,floorItems:[],workbench:false},player:{hp:100,maxHp:100,stamina:100,maxStamina:100,mental:100,maxMental:100,satiety:100,hydration:100,energy:100,maxEnergy:100,fatigue:0,attributes:{str:10,con:10,agi:10,spi:10,int:10,end:10,luk:10},autoFood:false,autoWater:false,supplyThreshold:30,pet:false,infiniteBag:false,charmEquipped:false,equipment:{weapon:[null],armor:[null],accessories:[null,null],special:[null,null,null]},dead:false},bag:[],inventoryCapacity:10,itemCounter:0,log:[],rngSeed:123456789,completedExplorations:0,storyFlags:{midnightStoreCleared:false},exploration:null,floorHistory:[],floorInstanceSeq:0};
 }
 
 const s=state();
@@ -77,6 +78,37 @@ recovered.player.statusEffects=[{id:"mental-collapse",name:"精神崩潰"}];
 advanceTime(recovered,1,"normal");
 assert.equal(recovered.player.mentalCollapsed,false);
 assert.equal(recovered.player.statusEffects.length,0);
+
+const gear=state();
+assert.equal(gear.player.equipment.weapon.length,1);
+assert.equal(gear.player.equipment.armor.length,1);
+assert.equal(gear.player.equipment.accessories.length,2);
+assert.equal(gear.player.equipment.special.length,3);
+addItem(gear,"sword",1);
+assert.equal(equipItem(gear,"sword").ok,true);
+assert.equal(gear.player.equipment.weapon[0],"sword");
+assert.equal(countItem(gear,"sword"),0);
+assert.equal(equipmentBonus(gear,"attack"),4);
+assert.equal(unequipItem(gear,"weapon",0).ok,true);
+assert.equal(countItem(gear,"sword"),1);
+
+const requirement=state();
+addItem(requirement,"ring",1);
+assert.equal(equipItem(requirement,"ring").ok,false);
+
+const armored=state();
+addItem(armored,"armor",1);
+assert.equal(equipItem(armored,"armor").ok,true);
+applyDamage(armored,10);
+assert.equal(armored.player.hp,93);
+
+const protectedState=state();
+addItem(protectedState,"charm",1);
+assert.equal(equipItem(protectedState,"charm").ok,true);
+applyDamage(protectedState,200);
+assert.equal(protectedState.player.hp,20);
+assert.equal(protectedState.player.charmEquipped,false);
+assert.equal(protectedState.player.equipment.special.includes("charm"),false);
 
 const midnight=state();
 midnight.minuteOfDay=1439;
