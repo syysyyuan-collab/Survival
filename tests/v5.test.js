@@ -65,6 +65,19 @@ assert.equal(countItem(overflow,"metal"),0);
 assert.equal(overflow.exploration.floorCache[0].itemId,"metal");
 assert.equal(overflow.exploration.floorCache[0].quantity,2);
 
+const mental=state();
+mental.player.mental=0.01;
+advanceTime(mental,60,"combat");
+assert.equal(mental.player.mentalCollapsed,true);
+assert.ok(mental.player.statusEffects.some(x=>x.id==="mental-collapse"));
+const recovered=state();
+recovered.player.mental=30.1;
+recovered.player.mentalCollapsed=true;
+recovered.player.statusEffects=[{id:"mental-collapse",name:"精神崩潰"}];
+advanceTime(recovered,1,"normal");
+assert.equal(recovered.player.mentalCollapsed,false);
+assert.equal(recovered.player.statusEffects.length,0);
+
 const midnight=state();
 midnight.minuteOfDay=1439;
 midnight.baseStopsRemaining=0;
