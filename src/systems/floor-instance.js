@@ -2,7 +2,7 @@ import {BALANCE} from "../data/balance.js";
 import {ITEMS} from "../data/items.js";
 import {random01,randomInt} from "../core/rng.js";
 const RISK_BY_DIFFICULTY={F:1,E:2,D:3,C:4,B:4,A:5,S:5,"特殊":5};
-function itemChance(rarity,risk){
+function itemChance(state,rarity,risk){
  const base=BALANCE.loot.raritySpawnChance[rarity]??BALANCE.loot.raritySpawnChance["普通"];
  const bonus=BALANCE.loot.riskBonus[rarity]??0;
  const luck=Object.values(state.player.equipment||{}).flat().reduce((n,id)=>n+(ITEMS[id]?.bonuses?.luck||0),0);
@@ -20,7 +20,7 @@ export function generateFloorInstance(state,floor){
   const stock=[];
   for(const entry of zone.loot||[]){
    const [itemId,min,max]=entry,def=ITEMS[itemId],rarity=def?.rarity||"普通";
-   if(random01(state)<itemChance(rarity,risk))stock.push({itemId,quantity:randomInt(state,min,max),rarity,hidden:false});
+   if(random01(state)<itemChance(state,rarity,risk))stock.push({itemId,quantity:randomInt(state,min,max),rarity,hidden:false});
   }
   for(const entry of zone.hidden||[]){
    const [itemId,min,max]=entry,def=ITEMS[itemId],rarity=def?.rarity||"普通";
