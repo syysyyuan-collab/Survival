@@ -5,7 +5,8 @@ const RISK_BY_DIFFICULTY={F:1,E:2,D:3,C:4,B:4,A:5,S:5,"特殊":5};
 function itemChance(rarity,risk){
  const base=BALANCE.loot.raritySpawnChance[rarity]??BALANCE.loot.raritySpawnChance["普通"];
  const bonus=BALANCE.loot.riskBonus[rarity]??0;
- return Math.min(0.98,base+Math.max(0,risk-1)*bonus);
+ const luck=Object.values(state.player.equipment||{}).flat().reduce((n,id)=>n+(ITEMS[id]?.bonuses?.luck||0),0);
+ return Math.min(0.98,base+Math.max(0,risk-1)*bonus+luck*0.005);
 }
 function shuffle(state,list){
  const out=[...list];
