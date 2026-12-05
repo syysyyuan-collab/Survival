@@ -17,8 +17,11 @@ function award(state,entry,amount,origin,loot,lost){
   loot.push({itemId,name:d?.name||itemId,icon:d?.icon||"📦",quantity:amount,rarity:entry.rarity||d?.rarity||"普通"});
   return (d?.weight||0)*amount;
  }
- lost.push({itemId,name:ITEMS[itemId]?.name||itemId,quantity:amount,rarity:entry.rarity||"普通"});
- state.log.unshift("背包空間不足，未能帶走："+(ITEMS[itemId]?.name||itemId)+" × "+amount+"。");
+ const def=ITEMS[itemId],cache=state.exploration.floorCache||(state.exploration.floorCache=[]);
+ const existing=cache.find(x=>x.itemId===itemId&&x.rarity===(entry.rarity||def?.rarity||"普通"));
+ if(existing)existing.quantity+=amount;
+ else cache.push({itemId,name:def?.name||itemId,icon:def?.icon||"📦",quantity:amount,rarity:entry.rarity||def?.rarity||"普通"});
+ state.log.unshift("背包空間不足，物資暫存在原樓層："+(def?.name||itemId)+" × "+amount+"。");
  return 0;
 }
 function legacyStock(state,zone){
@@ -60,10 +63,11 @@ export function searchZone(state,zone,mode){
  const totalMinutes=cfg.minutes+carryMinutes;
  advanceTime(state,totalMinutes,"explore");
  state.player.xp=(state.player.xp||0)+10;
+ state.exploration.floorCache=state.exploration.floorCache||[];
  state.lastLootReport=loot;state.lastLootLost=lost;
  state.lastLootAt={day:state.day,minute:state.minuteOfDay,zone:zone.name};
  state.exploration.lastLootReport=loot;
  const message=loot.length?"本次獲得："+loot.map(x=>x.name+" × "+x.quantity+"（"+x.rarity+"）").join("、")+(lost.length?"；未能帶走："+lost.map(x=>x.name+" × "+x.quantity).join("、"):""):"本次沒有找到可帶走的物資。";
  state.log.unshift("完成"+zone.name+"搜索。"+message+" 搜索 "+cfg.minutes+" 分鐘，搬運 "+carryMinutes+" 分鐘。");
- return {ok:true,message:"搜索完成。",loot,lost,carryMinutes,totalMinutes,scope:cfg.scope};
+ return {ok:true,message:"搜索完成。",loot,lost,floorCache:state.exploration.floorCache,carryMinutes,totalMinutes,scope:cfg.scope};
 }
