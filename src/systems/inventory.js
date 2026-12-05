@@ -6,7 +6,7 @@ export function usedSlots(state,bag=state.bag){if(state.player.pet&&state.player
 function addToCollection(state,collection,itemId,quantity,origin,capacity,infinite=false){
  const def=ITEMS[itemId];if(!def||quantity<=0)return null;const next=(collection||[]).map(x=>({...x}));let left=quantity;
  for(const x of next){if(x.itemId===itemId&&x.quantity<def.maxStack){const take=Math.min(left,def.maxStack-x.quantity);x.quantity+=take;left-=take;if(!left)break;}}
- while(left>0){const take=Math.min(left,def.maxStack);next.push({instanceId:"it-"+(++state.itemCounter),itemId,quantity:take,condition:"intact",durability:def.durability||0,contamination:"none",origin,createdDay:state.day};left-=take;}
+ while(left>0){const take=Math.min(left,def.maxStack);next.push({instanceId:"it-"+(++state.itemCounter),itemId,quantity:take,condition:"intact",durability:def.durability||0,contamination:"none",origin,createdDay:state.day});left-=take;}
  if(!infinite&&slotsFor(next)>capacity)return null;return next;
 }
 function removeFromCollection(collection,itemId,quantity){let left=quantity;const next=(collection||[]).map(x=>({...x}));const total=next.filter(x=>x.itemId===itemId).reduce((n,x)=>n+x.quantity,0);if(total<quantity)return null;for(const x of next){if(x.itemId!==itemId)continue;const take=Math.min(left,x.quantity);x.quantity-=take;left-=take;if(!left)break;}return next.filter(x=>x.quantity>0);}
